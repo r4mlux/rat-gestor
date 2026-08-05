@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-950 text-slate-100">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    (function() {
+      var savedTheme = localStorage.getItem('datagov-theme') || 'dark';
+      var savedPalette = localStorage.getItem('datagov-palette') || 'default';
+      var effectiveTheme = savedTheme;
+      if (savedTheme === 'auto') {
+        effectiveTheme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      }
+      document.documentElement.setAttribute('data-theme', effectiveTheme);
+      document.documentElement.setAttribute('data-palette', savedPalette);
+    })();
+  </script>
+  <title>DataGov Privacy Engine | Sistema Integrado RAT & Compliance IES (Ley N° 21.719 / REUNA)</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0284c7',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+              900: '#0c4a6e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body class="h-full bg-slate-950 text-slate-100 flex flex-col md:flex-row overflow-hidden">
+
+  <!-- INITIALIZATION APPLICATION LOADER OVERLAY -->
+  <div id="app-loader" class="fixed inset-0 bg-slate-950 z-[100] flex flex-col items-center justify-center transition-all duration-500">
+    <div class="flex flex-col items-center gap-4 animate-fade-in-scale">
+      <div class="relative w-16 h-16 flex items-center justify-center">
+        <div class="absolute inset-0 rounded-2xl bg-gradient-to-tr from-sky-500 via-indigo-500 to-emerald-400 animate-spin opacity-75 blur-md"></div>
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-sky-500 via-indigo-500 to-emerald-400 flex items-center justify-center font-black text-xl text-white shadow-2xl z-10 border border-white/20">
+          DG
+        </div>
+      </div>
+      <div class="text-center space-y-1">
+        <h3 class="loader-title font-black text-lg text-white tracking-tight">Data<span class="text-sky-400">GOV</span> <span class="text-xs font-mono text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">v2.0</span></h3>
+        <p class="loader-subtitle text-xs text-slate-400 font-medium tracking-wider uppercase">Cargando Motor de Gobernanza & Registro RAT...</p>
+      </div>
+      <div class="w-48 bg-slate-900 rounded-full h-1.5 overflow-hidden border border-slate-800/80 mt-2">
+        <div class="bg-gradient-to-r from-sky-500 via-indigo-500 to-emerald-400 h-full rounded-full animate-pulse" style="width: 100%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR NAVIGATION -->
+  <aside class="w-full md:w-72 bg-slate-900/90 border-r border-slate-800 flex flex-col flex-shrink-0 z-20 backdrop-blur-md">
+    <!-- Brand Header -->
+    <div class="p-4 border-b border-slate-800/80 bg-slate-900/40 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-500 via-indigo-500 to-emerald-400 flex items-center justify-center font-black text-lg text-white shadow-lg shadow-sky-500/20 border border-white/10 flex-shrink-0">
+          DG
+        </div>
+        <div>
+          <h1 class="font-black text-base text-white leading-none tracking-tight">Data<span class="text-sky-400">GOV</span></h1>
+          <p class="text-[9px] text-slate-400 font-medium tracking-wider uppercase mt-1">Privacy & RAT Engine</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 px-2.5 py-1 text-[9px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full flex-shrink-0 whitespace-nowrap shadow-sm">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>100% Conforme</span>
+      </div>
+    </div>
+
+    <!-- Nav Items -->
+    <nav class="p-4 space-y-2 flex-1 overflow-y-auto">
+      <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all bg-sky-600 text-white shadow-lg shadow-sky-600/25">
+        <i data-lucide="layout-dashboard" class="w-4 h-4 flex-shrink-0"></i>
+        <span>Dashboard Ejecutivo</span>
+      </button>
+
+      <button onclick="switchTab('rat')" id="nav-rat" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-white hover:bg-slate-800/80">
+        <i data-lucide="database" class="w-4 h-4 text-sky-400/90 flex-shrink-0"></i>
+        <span class="truncate text-left">Registro RAT (15)</span>
+        <span class="ml-auto px-2 py-0.5 text-[10px] bg-sky-500/20 text-sky-400 rounded-full font-bold border border-sky-500/30 flex-shrink-0" id="rat-count-badge">5</span>
+      </button>
+
+      <button onclick="switchTab('arco')" id="nav-arco" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-white hover:bg-slate-800/80">
+        <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400/90 flex-shrink-0"></i>
+        <span class="truncate text-left">Derechos ARCO+K</span>
+        <span class="ml-auto px-2 py-0.5 text-[9px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 rounded-full flex items-center gap-1 flex-shrink-0 shadow-sm">
+          <i data-lucide="clock" class="w-3 h-3"></i> 30d Legales
+        </span>
+      </button>
+
+      <button onclick="switchTab('providers')" id="nav-providers" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-white hover:bg-slate-800/80">
+        <i data-lucide="building-2" class="w-4 h-4 text-purple-400/90 flex-shrink-0"></i>
+        <span class="truncate text-left">Encargados & DPIA</span>
+        <span class="ml-auto px-2 py-0.5 text-[9px] bg-purple-500/20 text-purple-300 rounded-full font-bold border border-purple-500/30 flex-shrink-0">Art. 15 bis</span>
+      </button>
+
+      <button onclick="switchTab('policies')" id="nav-policies" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-white hover:bg-slate-800/80">
+        <i data-lucide="file-check-2" class="w-4 h-4 text-emerald-400/90 flex-shrink-0"></i>
+        <span class="truncate text-left">12 Políticas (MPI)</span>
+        <span class="ml-auto px-2 py-0.5 text-[9px] bg-emerald-500/20 text-emerald-400 rounded-full font-bold border border-emerald-500/30 flex-shrink-0">12/12</span>
+      </button>
+
+      <button onclick="switchTab('copilot')" id="nav-copilot" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-white hover:bg-slate-800/80 border border-emerald-500/20 bg-emerald-500/5">
+        <i data-lucide="bot" class="w-4 h-4 text-emerald-400 flex-shrink-0"></i>
+        <span class="text-emerald-400 font-bold truncate text-left">Copiloto IA REUNA</span>
+        <span class="ml-auto px-2 py-0.5 text-[9px] bg-emerald-500/20 text-emerald-300 rounded-full font-bold border border-emerald-500/30 flex-shrink-0">IA</span>
+      </button>
+    </nav>
+
+    <!-- SSO & Active Context Widget -->
+    <div class="p-4 border-t border-slate-800 bg-slate-950/80 space-y-3">
+      <!-- Centered Version Badge above SSO / ROL ACTIVO -->
+      <div class="flex items-center justify-center gap-2 pb-1">
+        <span class="h-px bg-slate-800 flex-1"></span>
+        <span class="px-2.5 py-0.5 text-[10px] font-mono font-bold text-sky-400 bg-sky-500/10 border border-sky-500/20 rounded-full shadow-sm">v2.0</span>
+        <span class="h-px bg-slate-800 flex-1"></span>
+      </div>
+
+      <!-- Role Switcher Simulation -->
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1 flex items-center gap-1">
+          <i data-lucide="user-check" class="w-3.5 h-3.5 text-sky-400"></i> SSO / Rol Activo:
+        </label>
+        <select id="sso-role-select" onchange="changeSSORole(this.value)" class="w-full bg-slate-900 border border-slate-700/80 rounded-xl p-2 text-[11px] text-white font-medium focus:border-sky-500 focus:outline-none transition-all shadow-inner">
+          <option value="DPD">DPD / Oficial de Cumplimiento</option>
+          <option value="Steward-Docencia">Data Steward: Docencia y Registros</option>
+          <option value="Steward-RRHH">Data Steward: Recursos Humanos</option>
+          <option value="CISO">CISO / Seguridad de la Información</option>
+        </select>
+      </div>
+
+      <div class="p-3 rounded-xl bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 text-[11px] space-y-1.5 shadow-sm">
+        <div class="flex items-center justify-between font-semibold text-white">
+          <span class="truncate">Univ. Central de Chile</span>
+          <span class="text-[9px] bg-sky-500/20 text-sky-400 px-1.5 py-0.5 rounded-full font-mono border border-sky-500/30">71.520.100-K</span>
+        </div>
+        <div class="flex items-center justify-between text-slate-400 text-[10px]">
+          <span>Compliance APDP:</span>
+          <span class="text-emerald-400 font-bold">100% (Audita Aprobada)</span>
+        </div>
+        <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
+          <div class="bg-gradient-to-r from-sky-500 to-emerald-400 h-1.5 rounded-full glow-emerald" style="width: 100%"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 flex flex-col min-w-0 overflow-hidden bg-slate-950">
+    
+    <!-- Top Header -->
+    <header class="h-16 border-b border-slate-800 bg-slate-900/80 px-6 flex items-center justify-between flex-shrink-0 backdrop-blur-xl z-10">
+      <div class="flex items-center gap-4">
+        <h2 id="page-title" class="text-base font-bold text-white tracking-tight">Dashboard Ejecutivo de Privacidad</h2>
+        <span class="hidden xl:inline-flex items-center gap-1.5 px-3 py-1 text-xs rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-semibold shadow-sm">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Vigencia Ley N° 21.719: 01-DIC-2026
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <button onclick="openImportModal()" class="px-3 py-1.5 text-xs font-semibold bg-slate-800/80 hover:bg-slate-700 text-slate-200 rounded-xl border border-slate-700/80 transition-all flex items-center gap-1.5 shadow-sm hover:scale-[1.02] active:scale-[0.98]">
+          <i data-lucide="upload-cloud" class="w-3.5 h-3.5 text-sky-400"></i>
+          <span class="hidden sm:inline">Importar CSV</span>
+        </button>
+
+        <button onclick="openNewRatModal()" class="px-3.5 py-1.5 text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white rounded-xl transition-all flex items-center gap-1.5 shadow-md shadow-sky-600/25 hover:scale-[1.02] active:scale-[0.98]">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Nuevo RAT</span>
+        </button>
+
+        <button onclick="exportSignedAPDPReport()" class="px-3.5 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition-all flex items-center gap-1.5 shadow-md shadow-emerald-600/25 hover:scale-[1.02] active:scale-[0.98]">
+          <i data-lucide="file-signature" class="w-4 h-4"></i>
+          <span class="hidden md:inline">Exportar RAT APDP</span>
+        </button>
+
+        <div class="h-6 w-px bg-slate-800 mx-1"></div>
+
+        <!-- User Profile Dropdown Widget -->
+        <div class="relative">
+          <button onclick="toggleUserDropdown()" id="user-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/80 shadow-sm transition-all text-left group">
+            <div class="w-6 h-6 rounded-full bg-sky-500/20 text-sky-400 flex items-center justify-center font-bold text-[10px] border border-sky-500/30">
+              DPD
+            </div>
+            <span class="text-xs font-semibold text-slate-200" id="user-role-label">DPD Institucional</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 group-hover:text-white transition-transform duration-200" id="user-dropdown-arrow"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Scrollable View Container -->
+    <div class="flex-1 overflow-y-auto p-6 space-y-6">
+
+      <!-- VIEW 1: DASHBOARD -->
+      <section id="view-dashboard" class="view-content space-y-6">
+        
+        <!-- KPI Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="glass-card glass-card-interactive card-accent-emerald p-4 rounded-xl">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Score Compliance APDP</span>
+              <div class="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                <i data-lucide="award" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span class="text-3xl font-black text-white tracking-tight">100%</span>
+              <span class="text-xs font-bold text-emerald-400 flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i> Audit Ready
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Conformidad total con estándar REUNA IES</p>
+          </div>
+
+          <div class="glass-card glass-card-interactive card-accent-sky p-4 rounded-xl">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Tratamientos RAT</span>
+              <div class="p-2 rounded-xl bg-sky-500/10 text-sky-400 border border-sky-500/20">
+                <i data-lucide="database" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span class="text-3xl font-black text-white tracking-tight" id="kpi-rat-count">5</span>
+              <span class="text-xs text-slate-400">actividades trazadas</span>
+            </div>
+            <div class="mt-2 flex gap-1 flex-wrap">
+              <span class="text-[9px] bg-red-500/20 text-red-400 px-2 py-0.5 rounded-full font-bold border border-red-500/30">3 Sensibles</span>
+              <span class="text-[9px] bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded-full font-bold border border-amber-500/30">1 Perfilamiento</span>
+              <span class="text-[9px] bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-full font-bold border border-indigo-500/30">1 Menores &lt;18</span>
+            </div>
+          </div>
+
+          <div class="glass-card glass-card-interactive card-accent-purple p-4 rounded-xl">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Encargados & DPIA (15 bis)</span>
+              <div class="p-2 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20">
+                <i data-lucide="shield-check" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span class="text-3xl font-black text-white tracking-tight">4 / 4</span>
+              <span class="text-xs font-bold text-emerald-400 flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">100% Contratados</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Anexos firmados y DPIA ejecutadas</p>
+          </div>
+
+          <div class="glass-card glass-card-interactive card-accent-amber p-4 rounded-xl">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Gestión ARCO+K</span>
+              <div class="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                <i data-lucide="clock" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span class="text-3xl font-black text-white tracking-tight">1</span>
+              <span class="text-xs text-slate-400">en curso</span>
+            </div>
+            <p class="text-[11px] text-emerald-400 mt-1 flex items-center gap-1 font-semibold">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Plazo parametrizado: 30 días corridos
+            </p>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="glass-card p-5 rounded-xl lg:col-span-2">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="font-bold text-white text-sm">Distribución de Tratamientos por Área Universitaria</h3>
+                <p class="text-xs text-slate-400">Metodología REUNA: Matrícula, Docencia, RRHH, Investigación y Extensión</p>
+              </div>
+              <span class="text-xs text-sky-400 bg-sky-500/10 px-2.5 py-1 rounded-full font-medium border border-sky-500/20">5 Áreas Validadas</span>
+            </div>
+            <div class="h-64">
+              <canvas id="ratAreaChart"></canvas>
+            </div>
+          </div>
+
+          <div class="glass-card p-5 rounded-xl">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="font-bold text-white text-sm">Bases Legales de Licitud</h3>
+                <p class="text-xs text-slate-400">Cumplimiento Art. 3° Ley N° 21.719</p>
+              </div>
+            </div>
+            <div class="h-64 flex items-center justify-center">
+              <canvas id="legalBasisChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- System Status & Compliance Health Panel -->
+        <div class="glass-card p-5 rounded-xl border border-slate-800">
+          <h3 class="font-bold text-white text-sm mb-3 flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            Estado Operativo del Sistema de Gobierno de Datos (IES)
+          </h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div class="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-1">
+              <div class="text-slate-400 font-medium">Autenticación & SSO:</div>
+              <div class="text-emerald-400 font-bold flex items-center gap-1">
+                <i data-lucide="lock" class="w-3.5 h-3.5"></i> Integrado con SAML / Azure AD
+              </div>
+              <p class="text-[10px] text-slate-400">Roles diferenciados: DPD, Stewards, CISO, Jurídico</p>
+            </div>
+
+            <div class="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-1">
+              <div class="text-slate-400 font-medium">Trazabilidad e Historial:</div>
+              <div class="text-emerald-400 font-bold flex items-center gap-1">
+                <i data-lucide="history" class="w-3.5 h-3.5"></i> Control de Versiones Habilitado
+              </div>
+              <p class="text-[10px] text-slate-400">Registro inalterable de auditoría para la APDP</p>
+            </div>
+
+            <div class="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-1">
+              <div class="text-slate-400 font-medium">Temporizador Legales:</div>
+              <div class="text-emerald-400 font-bold flex items-center gap-1">
+                <i data-lucide="timer" class="w-3.5 h-3.5"></i> ARCO+K: 30 Días Corridos (Art. 11°)
+              </div>
+              <p class="text-[10px] text-slate-400">Garantía estricta para evitar multas de la APDP</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: RAT TABLE (OFFICIAL 15 FIELDS + AUDIT METADATA) -->
+      <section id="view-rat" class="view-content hidden space-y-4">
+        <!-- Controls Bar -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 glass-card p-4 rounded-xl">
+          <div class="flex flex-1 flex-wrap items-center gap-2.5">
+            <div class="relative flex-1 min-w-[200px]">
+              <i data-lucide="search" class="w-4 h-4 absolute left-3 top-2.5 text-slate-400"></i>
+              <input type="text" id="rat-search" onkeyup="filterRatTable()" placeholder="Buscar actividad, código, dato, steward..." class="w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-3 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+            </div>
+
+            <select id="rat-filter-area" onchange="filterRatTable()" class="bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-sky-500">
+              <option value="">Todas las Áreas (REUNA)</option>
+              <option value="Matrícula">Matrícula y Admisión</option>
+              <option value="Docencia">Gestión Académica</option>
+              <option value="RRHH">Recursos Humanos</option>
+              <option value="Investigación">Investigación Científica</option>
+              <option value="Extensión">Extensión & Vinculación</option>
+            </select>
+
+            <select id="rat-filter-status" onchange="filterRatTable()" class="bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-sky-500">
+              <option value="">Todos los Estados DPD</option>
+              <option value="Aprobado DPD">Aprobado DPD</option>
+              <option value="En Revisión DPD">En Revisión DPD</option>
+              <option value="Borrador">Borrador</option>
+            </select>
+          </div>
+
+          <div class="text-xs text-slate-400 flex items-center gap-2">
+            <span>Visibles: <strong id="rat-visible-count" class="text-white">5</strong> / <span id="rat-total-count" class="text-white">5</span></span>
+          </div>
+        </div>
+
+        <!-- RAT Main Table -->
+        <div class="glass-card rounded-xl overflow-hidden border border-slate-800">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-900/90 border-b border-slate-800 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                  <th class="p-3.5">Código / Tratamiento (Campos 1, 2)</th>
+                  <th class="p-3.5">Área & Steward (Campo 4)</th>
+                  <th class="p-3.5">Datos & Sensibles (Campo 8)</th>
+                  <th class="p-3.5">Base Legal (Campo 11)</th>
+                  <th class="p-3.5">Estado DPD & Última Auditoría</th>
+                  <th class="p-3.5 text-right whitespace-nowrap">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="rat-table-body" class="divide-y divide-slate-800 text-xs">
+                <!-- Dynamic Javascript Population -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: ARCO+K PORTAL (30 CALENDAR DAYS STRICT LIMIT) -->
+      <section id="view-arco" class="view-content hidden space-y-6">
+        <div class="glass-card p-5 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4 border border-amber-500/20">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 text-[10px] font-extrabold bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded uppercase">Plazo Legal Estricto</span>
+              <h3 class="font-bold text-white text-base">Portal de Gestión de Derechos ARCO+K</h3>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">
+              Conforme a la Ley N° 21.719, las solicitudes de Acceso, Rectificación, Cancelación, Oposición, Portabilidad y Bloqueo deben responderse en un <strong>plazo máximo de 30 días corridos</strong> (prorrogable por otros 30 días con justificación fundada).
+            </p>
+          </div>
+          <button onclick="simulateNewArco()" class="px-3.5 py-2 text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white rounded-lg transition-all flex items-center gap-1.5 shadow-md shadow-amber-600/20 flex-shrink-0">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Simular Solicitud ARCO+K</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Pending Requests List -->
+          <div class="lg:col-span-2 space-y-4">
+            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Solicitudes en Tramitación Institucional</h4>
+            <div id="arco-list" class="space-y-3">
+              <!-- JS Populated -->
+            </div>
+          </div>
+
+          <!-- ARCO Detail & Action Panel -->
+          <div class="glass-card p-5 rounded-xl border border-slate-800 space-y-4">
+            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-800 pb-2">Resolución y Notificación DPD</h4>
+            <div id="arco-detail-view" class="space-y-4">
+              <div>
+                <span class="text-[10px] font-bold text-amber-400 uppercase font-mono">Solicitud SOL-2026-089</span>
+                <h3 class="text-sm font-bold text-white">Derecho de Oposición (Art. 8°)</h3>
+              </div>
+              
+              <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 space-y-2 text-xs">
+                <div><span class="text-slate-400">Titular:</span> <span class="text-slate-200 font-medium">Juan Pablo Morales (Ex-alumno)</span></div>
+                <div><span class="text-slate-400">RUT:</span> <span class="text-slate-200 font-medium">17.892.341-K</span></div>
+                <div><span class="text-slate-400">Plazo Restante:</span> <span class="text-amber-400 font-bold">18 días corridos</span></div>
+                <div><span class="text-slate-400">Tratamiento Afectado:</span> <span class="text-sky-400 font-medium">RAT-EXT-01 (Mailing y Eventos)</span></div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Fundamentación Jurídica DPD</label>
+                <textarea rows="4" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-200 focus:outline-none focus:border-sky-500" placeholder="Redactar resolución...">Se acoge la solicitud de oposición según el Art. 8° letra b. Se instruye la exclusión total de las listas de difusión promocional en la plataforma Mailchimp.</textarea>
+              </div>
+
+              <div class="flex gap-2">
+                <button onclick="applyProrrogaArco()" class="px-3 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 rounded-lg border border-amber-500/30 transition-all">
+                  +30 Días Prórroga
+                </button>
+                <button onclick="resolveArco()" class="flex-1 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-all shadow-md shadow-emerald-600/20">
+                  Notificar al Titular
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: ENCARGADOS & DPIA (ART. 15 BIS) -->
+      <section id="view-providers" class="view-content hidden space-y-4">
+        <div class="glass-card p-5 rounded-xl flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-white text-base">Encargados del Tratamiento & Evaluaciones DPIA (Art. 15 bis)</h3>
+            <p class="text-xs text-slate-400">Proveedores de software/nube que procesan datos por cuenta de la Universidad con Evaluaciones de Impacto (EIPD)</p>
+          </div>
+          <button onclick="showToast('Módulo de registro de nuevos encargados')" class="px-3.5 py-2 text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white rounded-lg transition-all">
+            + Registrar Encargado
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4" id="providers-grid">
+          <!-- Dynamically filled in JS -->
+        </div>
+      </section>
+
+      <!-- VIEW 5: CATALOG OF 12 POLICIES (MPI REUNA) -->
+      <section id="view-policies" class="view-content hidden space-y-4">
+        <div class="glass-card p-5 rounded-xl">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-white text-base">Catálogo Integrado de 12 Políticas Institucionales (MPI)</h3>
+              <p class="text-xs text-slate-400 mt-0.5">Estructura exigida por el Art. 49 de la Ley N° 21.719 y la Guía REUNA para acreditar el Modelo de Prevención de Infracciones</p>
+            </div>
+            <span class="px-3 py-1 bg-emerald-500/20 text-emerald-400 font-bold text-xs rounded-full border border-emerald-500/30">
+              100% Cumplimiento (12 / 12)
+            </span>
+          </div>
+          
+          <div class="mt-4 flex items-center gap-4">
+            <div class="flex-1 bg-slate-950 rounded-full h-3 overflow-hidden border border-slate-800">
+              <div class="bg-gradient-to-r from-sky-500 to-emerald-400 h-full rounded-full" style="width: 100%"></div>
+            </div>
+            <span class="text-xs font-bold text-emerald-400">12 / 12 Políticas Formalizadas</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- General Policies -->
+          <div class="glass-card p-5 rounded-xl border border-slate-800 space-y-3">
+            <h4 class="text-xs font-bold text-sky-400 uppercase tracking-wider flex items-center justify-between border-b border-slate-800 pb-2">
+              <span>6 Políticas Generales (PG)</span>
+              <span>Prioridad Crítica</span>
+            </h4>
+            <div id="pg-list" class="space-y-2 text-xs"></div>
+          </div>
+
+          <!-- Specific Policies -->
+          <div class="glass-card p-5 rounded-xl border border-slate-800 space-y-3">
+            <h4 class="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center justify-between border-b border-slate-800 pb-2">
+              <span>6 Políticas Específicas por Área (PE)</span>
+              <span>Prioridad Alta</span>
+            </h4>
+            <div id="pe-list" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 6: AI PRIVACY COPILOT -->
+      <section id="view-copilot" class="view-content hidden space-y-4">
+        <div class="glass-card p-5 rounded-xl border border-emerald-500/30 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="p-3 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <i data-lucide="bot" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h3 class="font-bold text-white text-base">Copiloto IA Ley N° 21.719 & Estándar REUNA</h3>
+              <p class="text-xs text-slate-400">Asesoramiento automatizado para Data Stewards y DPD en llenado de campos RAT, DPIA y cláusulas Art. 15 bis</p>
+            </div>
+          </div>
+          <span class="text-xs bg-emerald-500/20 text-emerald-400 font-bold px-3 py-1 rounded-full border border-emerald-500/30">
+            Especializado IES Chile
+          </span>
+        </div>
+
+        <div class="glass-card p-4 rounded-xl border border-slate-800 h-[460px] flex flex-col">
+          <!-- Chat Messages -->
+          <div id="chat-messages" class="flex-1 overflow-y-auto space-y-3 p-2">
+            <div class="flex gap-3">
+              <div class="w-7 h-7 rounded-lg bg-emerald-600/30 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-xs font-bold flex-shrink-0">
+                IA
+              </div>
+              <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl text-xs text-slate-200 max-w-xl">
+                ¡Hola! Soy el Copiloto de Privacidad IES. Puedo ayudarte a redactar la fundamentación de licitud para proyectos de investigación, verificar contratos Art. 15 bis o validar la Ficha de Perfilamiento Algorítmico (Art. 8° bis). ¿En qué trabajamos?
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Prompts -->
+          <div class="pt-3 border-t border-slate-800 flex gap-2 overflow-x-auto pb-2">
+            <button onclick="sendQuickPrompt('¿Cómo fundamentar datos sensibles en proyectos de investigación científica?')" class="px-2.5 py-1 text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-full whitespace-nowrap">
+              🔬 Investigación & Salud
+            </button>
+            <button onclick="sendQuickPrompt('¿Qué requisitos exige el Art. 8 bis para modelos predictivos de deserción académica?')" class="px-2.5 py-1 text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-full whitespace-nowrap">
+              🤖 Algoritmos & Perfilamiento
+            </button>
+            <button onclick="sendQuickPrompt('Generar cláusula estándar de encargo Art. 15 bis para licitación SaaS')" class="px-2.5 py-1 text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-full whitespace-nowrap">
+              📜 Cláusula Art. 15 bis
+            </button>
+          </div>
+
+          <!-- Input Bar -->
+          <div class="mt-2 flex gap-2">
+            <input type="text" id="chat-input" onkeydown="if(event.key==='Enter') sendChatMessage()" placeholder="Escribe tu consulta normativa o técnica..." class="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+            <button onclick="sendChatMessage()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded-lg transition-all flex items-center gap-1">
+              <span>Enviar</span>
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- MODAL: ADD / EDIT RAT ACTIVITY (15 OFFICIAL FIELDS + TRAZABILIDAD) -->
+  <div id="modal-rat" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 z-50 hidden">
+    <div class="glass-card w-full max-w-4xl max-h-[90vh] rounded-2xl border border-slate-700 shadow-2xl flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="p-5 border-b border-slate-800 flex items-center justify-between bg-slate-900">
+        <div class="flex items-center gap-3">
+          <div class="p-2 rounded-lg bg-sky-500/10 text-sky-400">
+            <i data-lucide="file-text" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-white text-base" id="modal-rat-title">Ficha Oficial RAT (15 Campos Ley N° 21.719)</h3>
+            <p class="text-xs text-slate-400">Registro auditable con trazabilidad de versiones e identificación de menores de edad</p>
+          </div>
+        </div>
+        <button onclick="closeRatModal()" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Modal Form Body -->
+      <div class="p-6 overflow-y-auto space-y-6 flex-1 text-xs">
+        
+        <!-- Gobernanza & Trazabilidad (Campos Meta) -->
+        <div class="bg-slate-950 p-4 rounded-xl border border-sky-500/20 space-y-3">
+          <h4 class="font-bold text-sky-400 uppercase tracking-wider text-[10px]">Trazabilidad & Control de Gobernanza DPD</h4>
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-slate-400 mb-1">Data Steward Asignado</label>
+              <input type="text" id="meta-steward" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white" value="Jefatura de Docencia">
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Estado de Aprobación</label>
+              <select id="meta-status" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white">
+                <option value="Aprobado DPD">Aprobado DPD</option>
+                <option value="En Revisión DPD">En Revisión DPD</option>
+                <option value="Borrador">Borrador</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Versión RAT</label>
+              <input type="text" id="meta-version" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white" value="v2.0">
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Tratamiento Menores (&lt;18 años)</label>
+              <select id="meta-minors" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white">
+                <option value="No">No aplica</option>
+                <option value="Sí - Requiere Tutor">Sí (Requiere Consentimiento Tutor)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 1: Identificación -->
+        <div class="space-y-4">
+          <h4 class="font-bold text-sky-400 uppercase tracking-wider text-[11px] border-b border-slate-800 pb-1">1. Identificación y Gobernanza (Campos 1, 2, 3, 4, 5)</h4>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-slate-300 font-medium mb-1">Campo 1: Nombre de la Actividad *</label>
+              <input type="text" id="field-1" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-sky-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-slate-300 font-medium mb-1">Campo 2: Responsable</label>
+              <input type="text" id="field-2" value="Universidad Central de Chile" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-400" readonly>
+            </div>
+            <div>
+              <label class="block text-slate-300 font-medium mb-1">Campo 3: Contacto DPD</label>
+              <input type="text" id="field-3" value="dpd@ucentral.cl" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-400" readonly>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-slate-300 font-medium mb-1">Campo 4: Área Interna Interviniente *</label>
+              <select id="field-4" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-sky-500 focus:outline-none">
+                <option value="Matrícula">Matrícula y Admisión</option>
+                <option value="Docencia">Gestión Académica / Registros</option>
+                <option value="RRHH">Recursos Humanos</option>
+                <option value="Investigación">Investigación Científica / CEC</option>
+                <option value="Extensión">Extensión y Vinculación</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-300 font-medium mb-1">Campo 5: Finalidad Específica *</label>
+              <input type="text" id="field-5" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-sky-500 focus:outline-none">
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: Datos y Operaciones -->
+        <div class="space-y-4">
+          <h4 class="font-bold text-sky-400 uppercase tracking-wider text-[11px] border-b border-slate-800 pb-1">2. Datos y Operaciones (Campos 6, 7, 8, 9, 10, 11)</h4>
+          <div>
+            <label class="block text-slate-300 font-medium mb-1">Campo 6: Descripción del Ciclo Operativo</label>
+            <textarea id="field-6" rows="2" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-sky-500 focus:outline-none"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-slate-300 font-medium mb-1">Campo 7: Categoría de Titulares</label>
+              <input type="text" id="field-7" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-sky-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-slate-300 font-medium mb-1">Campo 8: Tipos de Datos & Sensibles</label>
+              <input type="text" id="field-8" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-sky-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-slate-300 font-medium mb-1">Campo 9: Origen o Fuente</label>
+              <input type="text" id="field-9" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-sky-500 focus:outline-none">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-slate-300 font-medium mb-1">Campo 10: Encargados / Destinatarios (Art. 15 bis)</label>
+              <input type="text" id="field-10" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-sky-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-slate-300 font-medium mb-1">Campo 11: Base Legítima / Licitud (Art. 3°)</label>
+              <select id="field-11" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-sky-500 focus:outline-none">
+                <option value="Ejecución de Contrato">Ejecución de Contrato</option>
+                <option value="Obligación Legal">Obligación Legal</option>
+                <option value="Consentimiento Explícito">Consentimiento Explícito</option>
+                <option value="Interés Legítimo">Interés Legítimo Probado</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 3: Seguridad y Transferencias -->
+        <div class="space-y-4">
+          <h4 class="font-bold text-sky-400 uppercase tracking-wider text-[11px] border-b border-slate-800 pb-1">3. Seguridad, Nube y Algoritmos (Campos 12, 13, 14, 15)</h4>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-slate-300 font-medium mb-1">Campo 12: Transferencias Internacionales (Servidores Nube)</label>
+              <input type="text" id="field-12" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-sky-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-slate-300 font-medium mb-1">Campo 13: Plazo de Conservación</label>
+              <input type="text" id="field-13" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-sky-500 focus:outline-none">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-slate-300 font-medium mb-1">Campo 14: Medidas de Seguridad (ISO 27001)</label>
+              <input type="text" id="field-14" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-sky-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-slate-300 font-medium mb-1">Campo 15: Algoritmos / Perfilamiento (Art. 8° bis)</label>
+              <select id="field-15" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-sky-500 focus:outline-none">
+                <option value="No aplica">No aplica</option>
+                <option value="Aplica - Modelo Predictivo">Aplica - Modelo Predictivo / Selección</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="p-4 border-t border-slate-800 bg-slate-900 flex justify-end gap-3">
+        <button onclick="closeRatModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-lg">
+          Cancelar
+        </button>
+        <button onclick="saveRatActivity()" class="px-5 py-2 bg-sky-600 hover:bg-sky-500 text-white font-semibold rounded-lg shadow-md shadow-sky-600/20">
+          Guardar Registro Auditable
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: OBSERVE / DETAIL VIEW RAT (15 FIELDS AUDIT DISPLAY) -->
+  <div id="modal-view-rat" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 z-50 hidden">
+    <div class="glass-card w-full max-w-4xl max-h-[90vh] rounded-2xl border border-slate-700 shadow-2xl flex flex-col overflow-hidden animate-fade-in-scale">
+      <!-- Modal Header -->
+      <div class="p-5 border-b border-slate-800 bg-slate-900 space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <i data-lucide="eye" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="font-bold text-white text-base" id="view-rat-title">Ficha Técnica de Tratamiento</h3>
+                <span class="text-[10px] bg-sky-500/20 text-sky-400 font-mono px-2 py-0.5 rounded-full border border-sky-500/30" id="view-rat-id">RAT-01</span>
+                <span class="text-[10px] bg-emerald-500/10 text-emerald-400 font-bold px-2 py-0.5 rounded-full border border-emerald-500/20" id="view-rat-status">Aprobado DPD</span>
+                <span class="text-[10px] bg-purple-500/20 text-purple-300 font-bold px-2 py-0.5 rounded-full border border-purple-500/30" id="view-rat-risk">Riesgo Controlado</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5" id="view-rat-subtitle">Estructura oficial de 15 campos según Ley N° 21.719 y Estándar REUNA IES</p>
+            </div>
+          </div>
+          <button onclick="document.getElementById('modal-view-rat').classList.add('hidden')" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Inner Navigation Tabs -->
+        <div class="flex gap-2 border-b border-slate-800/80 pb-1 pt-1 text-xs">
+          <button onclick="switchViewRatTab('fields')" id="rat-tab-fields" class="rat-view-tab px-3.5 py-1.5 rounded-lg font-semibold bg-sky-600 text-white transition-all flex items-center gap-1.5">
+            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+            <span>Ficha 15 Campos Oficiales</span>
+          </button>
+          <button onclick="switchViewRatTab('mitigation')" id="rat-tab-mitigation" class="rat-view-tab px-3.5 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span>Matriz de Riesgos & Mitigaciones</span>
+          </button>
+          <button onclick="switchViewRatTab('history')" id="rat-tab-history" class="rat-view-tab px-3.5 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all flex items-center gap-1.5">
+            <i data-lucide="history" class="w-3.5 h-3.5 text-amber-400"></i>
+            <span>Trazabilidad & Versiones</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Content Body -->
+      <div class="p-6 overflow-y-auto space-y-6 flex-1 text-xs" id="view-rat-body">
+        <!-- JS Populated dynamically -->
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="p-4 border-t border-slate-800 bg-slate-900 flex items-center justify-between">
+        <div class="text-[11px] text-slate-400 flex items-center gap-2">
+          <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+          <span>Registro inalterable verificado para auditoría APDP</span>
+        </div>
+        <div class="flex gap-2">
+          <button id="btn-view-history" class="px-3.5 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 rounded-xl border border-amber-500/30 transition-all flex items-center gap-1.5">
+            <i data-lucide="history" class="w-4 h-4"></i>
+            <span>Historial Versiones</span>
+          </button>
+          <button id="btn-view-edit" class="px-4 py-2 text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white rounded-xl transition-all shadow-md shadow-sky-600/20 flex items-center gap-1.5">
+            <i data-lucide="edit-3" class="w-4 h-4"></i>
+            <span>Editar Ficha</span>
+          </button>
+          <button onclick="document.getElementById('modal-view-rat').classList.add('hidden')" class="px-4 py-2 bg-slate-800 text-slate-300 font-semibold rounded-xl text-xs hover:bg-slate-700">
+            Cerrar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AUDIT TRAIL / CHANGE HISTORY -->
+  <div id="modal-history" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 z-50 hidden">
+    <div class="glass-card w-full max-w-2xl rounded-2xl border border-slate-700 shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="font-bold text-white text-base flex items-center gap-2">
+          <i data-lucide="history" class="w-5 h-5 text-sky-400"></i> Historial de Cambios y Trazabilidad de la Ficha
+        </h3>
+        <button onclick="document.getElementById('modal-history').classList.add('hidden')" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      
+      <div id="history-content" class="space-y-3 text-xs">
+        <!-- JS Populated -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: IMPORT CSV -->
+  <div id="modal-import" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 z-50 hidden">
+    <div class="glass-card w-full max-w-lg rounded-2xl border border-slate-700 shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="font-bold text-white text-base flex items-center gap-2">
+          <i data-lucide="upload-cloud" class="w-5 h-5 text-sky-400"></i> Importar Levantamiento Inicial (CSV)
+        </h3>
+        <button onclick="document.getElementById('modal-import').classList.add('hidden')" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-400">Cargue la plantilla de levantamiento en formato CSV estandarizada por REUNA para incorporar múltiples procesos universitarios automáticamente.</p>
+      <div class="border-2 border-dashed border-slate-700 hover:border-sky-500 rounded-xl p-8 text-center bg-slate-950/50 cursor-pointer transition-colors">
+        <i data-lucide="file-spreadsheet" class="w-10 h-10 text-sky-400 mx-auto mb-2"></i>
+        <p class="text-xs font-semibold text-slate-200">Arrastre su archivo CSV o haga clic para examinar</p>
+        <p class="text-[10px] text-slate-400 mt-1">Soporta codificación UTF-8 y plantilla de 15 campos</p>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="document.getElementById('modal-import').classList.add('hidden')" class="px-4 py-2 bg-slate-800 text-slate-300 text-xs rounded-lg">Cancelar</button>
+        <button onclick="executeImportSimulated()" class="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs rounded-lg">Procesar Carga</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: UI PREFERENCES & THEMES -->
+  <div id="modal-preferences" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 z-50 hidden">
+    <div class="glass-card w-full max-w-lg rounded-2xl border border-slate-700 shadow-2xl p-6 space-y-5 animate-fade-in-scale">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-sky-500/10 text-sky-400 border border-sky-500/20">
+            <i data-lucide="palette" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-white text-base">Preferencias de Interfaz & Tema</h3>
+            <p class="text-xs text-slate-400">Personalice la apariencia, modo de color y paleta visual</p>
+          </div>
+        </div>
+        <button onclick="closePreferencesModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Mode Selector: Dark / Light / Auto -->
+      <div class="space-y-2">
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-300">Modo de Pantalla</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="setThemeMode('dark')" id="theme-btn-dark" class="pref-mode-btn p-3 rounded-xl border border-sky-500/40 bg-slate-900 text-white flex flex-col items-center gap-1.5 text-xs font-bold transition-all shadow-sm">
+            <i data-lucide="moon" class="w-5 h-5 text-sky-400"></i>
+            <span>Modo Oscuro</span>
+          </button>
+          <button onclick="setThemeMode('light')" id="theme-btn-light" class="pref-mode-btn p-3 rounded-xl border border-slate-800 bg-slate-950/40 text-slate-400 flex flex-col items-center gap-1.5 text-xs font-bold transition-all hover:text-white">
+            <i data-lucide="sun" class="w-5 h-5 text-amber-400"></i>
+            <span>Modo Claro</span>
+          </button>
+          <button onclick="setThemeMode('auto')" id="theme-btn-auto" class="pref-mode-btn p-3 rounded-xl border border-slate-800 bg-slate-950/40 text-slate-400 flex flex-col items-center gap-1.5 text-xs font-bold transition-all hover:text-white">
+            <i data-lucide="laptop" class="w-5 h-5 text-emerald-400"></i>
+            <span>Automático</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Color Palette Selection -->
+      <div class="space-y-2 pt-2 border-t border-slate-800">
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-300">Paleta de Colores</label>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <button onclick="setColorPalette('default')" id="palette-btn-default" class="pref-palette-btn p-3 rounded-xl border border-sky-500/40 bg-slate-900 text-white flex items-center justify-between font-bold transition-all">
+            <span class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-gradient-to-r from-sky-400 to-indigo-500"></span>
+              Cyber Neon (Actual)
+            </span>
+            <i data-lucide="check" class="w-4 h-4 text-sky-400"></i>
+          </button>
+
+          <button onclick="setColorPalette('slate-sobrio')" id="palette-btn-slate-sobrio" class="pref-palette-btn p-3 rounded-xl border border-slate-800 bg-slate-950/40 text-slate-300 flex items-center justify-between font-bold transition-all hover:text-white">
+            <span class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-gradient-to-r from-slate-400 to-slate-600"></span>
+              Sobrio Institucional
+            </span>
+          </button>
+
+          <button onclick="setColorPalette('emerald-bio')" id="palette-btn-emerald-bio" class="pref-palette-btn p-3 rounded-xl border border-slate-800 bg-slate-950/40 text-slate-300 flex items-center justify-between font-bold transition-all hover:text-white">
+            <span class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-gradient-to-r from-emerald-400 to-teal-500"></span>
+              Bio Gobernanza
+            </span>
+          </button>
+
+          <button onclick="setColorPalette('indigo-exec')" id="palette-btn-indigo-exec" class="pref-palette-btn p-3 rounded-xl border border-slate-800 bg-slate-950/40 text-slate-300 flex items-center justify-between font-bold transition-all hover:text-white">
+            <span class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-gradient-to-r from-indigo-400 to-purple-500"></span>
+              Índigo Ejecutivo
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="flex justify-end pt-3 border-t border-slate-800">
+        <button onclick="closePreferencesModal()" class="px-5 py-2 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs rounded-xl shadow-md shadow-sky-600/20">
+          Aplicar y Guardar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- USER PROFILE & PREFERENCES DROPDOWN MENU (TOP LEVEL FOR TRUE BACKDROP BLUR) -->
+  <div id="user-dropdown-menu" class="fixed w-56 backdrop-blur-xl rounded-2xl border border-slate-700/80 shadow-2xl p-1.5 hidden z-[100] animate-fade-in-scale">
+    <div class="px-3 py-2 border-b border-slate-800">
+      <p class="text-[11px] font-bold text-white">DPD / Oficial Cumplimiento</p>
+      <p class="text-[9px] text-slate-400">dpd@ucentral.cl</p>
+    </div>
+    <div class="py-1">
+      <button onclick="openPreferencesModal()" class="w-full px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:text-white hover:bg-slate-800/80 rounded-xl flex items-center gap-2 transition-all">
+        <i data-lucide="sliders" class="w-4 h-4 text-sky-400"></i>
+        <span>Preferencias & Tema UI</span>
+      </button>
+      <button onclick="switchTab('copilot'); toggleUserDropdown();" class="w-full px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:text-white hover:bg-slate-800/80 rounded-xl flex items-center gap-2 transition-all">
+        <i data-lucide="bot" class="w-4 h-4 text-emerald-400"></i>
+        <span>Asistente Copiloto IA</span>
+      </button>
+    </div>
+    <div class="pt-1 border-t border-slate-800">
+      <button onclick="showToast('Sesión SSO activa y sincronizada'); toggleUserDropdown();" class="w-full px-3 py-2 text-left text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800/80 rounded-xl flex items-center gap-2 transition-all">
+        <i data-lucide="shield-check" class="w-4 h-4 text-slate-500"></i>
+        <span>Estado SSO REUNA</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION WIDGET -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-emerald-600 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+    <i data-lucide="check-circle" class="w-5 h-5"></i>
+    <span id="toast-message" class="text-xs font-semibold">Acción ejecutada con éxito</span>
+  </div>
+
+  <!-- JAVASCRIPT APPLICATION LOGIC -->
+  <script src="js/data.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
